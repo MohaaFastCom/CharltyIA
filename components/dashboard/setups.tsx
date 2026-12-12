@@ -117,8 +117,8 @@ export function SetupsView({ setups, onOpen }: { setups: Setup[]; onOpen: (id: s
           </table>
           {!shown.length && (
             <div className="cb-muted grid place-items-center gap-1.5 px-4 py-14 text-center" role="status">
-              <b className="font-semibold text-[var(--cb-text)]">Aucun setup ici</b>
-              <span>Changez de statut ou effacez la recherche.</span>
+              <b className="font-semibold text-[var(--cb-text)]">{setups.length ? "Aucun setup ici" : "Aucun setup pour l’instant"}</b>
+              <span>{setups.length ? "Changez de statut ou effacez la recherche." : "Analysez un graphique, puis ajoutez-le aux setups."}</span>
             </div>
           )}
         </div>
