@@ -199,10 +199,10 @@ export function Reviews() {
     <section
       id="avis"
       data-tone="light"
-      className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#f5ebd6,#efdfb9_50%,#f6ecd5)] px-4 pt-[210px] pb-[300px]"
+      className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#f5ebd6,#efdfb9_50%,#f6ecd5)] px-4 pt-[210px] pb-[140px]"
     >
       <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[260px]" style={{ background: EDGE_TOP }} />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[340px]" style={{ background: EDGE_BOTTOM }} />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[210px]" style={{ background: EDGE_BOTTOM }} />
       <h2 className="sr-only">Avis clients</h2>
 
       {/* Perspective : côté gauche loin, côté droit proche, haut un peu plus loin que le bas. */}
