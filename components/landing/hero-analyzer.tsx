@@ -17,6 +17,8 @@ type Example = {
   pair: string;
   tf: string;
   side: "Long" | "Short";
+  lo: number;
+  hi: number;
   seed: number;
   rr: number;
   rows: [string, string][];
@@ -24,7 +26,7 @@ type Example = {
 
 const EXAMPLES: Example[] = [
   {
-    id: "xau", pair: "XAUUSD", tf: "H1", side: "Long", seed: 11, rr: 2.7,
+    id: "xau", pair: "XAUUSD", tf: "H1", side: "Long", lo: 4150, hi: 4230, seed: 11, rr: 2.7,
     rows: [
       ["Structure de marché", "BOS haussier, plus haut cassé à 4 176"],
       ["Liquidité", "Creux égaux balayés sous 4 165"],
@@ -35,7 +37,7 @@ const EXAMPLES: Example[] = [
     ],
   },
   {
-    id: "btc", pair: "BTCUSDT", tf: "M15", side: "Short", seed: 7, rr: 2.2,
+    id: "btc", pair: "BTCUSDT", tf: "M15", side: "Short", lo: 90000, hi: 92000, seed: 7, rr: 2.2,
     rows: [
       ["Structure de marché", "CHoCH baissier après un sommet plus bas"],
       ["Liquidité", "Sommets égaux balayés au-dessus de 91 600"],
@@ -46,7 +48,7 @@ const EXAMPLES: Example[] = [
     ],
   },
   {
-    id: "eur", pair: "EURUSD", tf: "H4", side: "Short", seed: 23, rr: 2.3,
+    id: "eur", pair: "EURUSD", tf: "H4", side: "Short", lo: 1.156, hi: 1.17, seed: 23, rr: 2.3,
     rows: [
       ["Structure de marché", "Tendance baissière, rejet sous la résistance"],
       ["Liquidité", "Sommets égaux au-dessus de 1,1680"],
@@ -70,13 +72,13 @@ function rng(seed: number) {
   };
 }
 
-function Candles({ ex, plan }: { ex: Example; plan: boolean }) {
+function Candles({ ex, plan, axis = false }: { ex: Example; plan: boolean; axis?: boolean }) {
   const { candles, entry, stop, tp } = useMemo(() => {
     const rand = rng(ex.seed);
-    const n = 38;
+    const n = 28;
     const long = ex.side === "Long";
     const base = (t: number) => {
-      const v = t < 0.58 ? 0.74 - 0.46 * (t / 0.58) : 0.28 + 0.2 * ((t - 0.58) / 0.42);
+      const v = t < 0.58 ? 0.84 - 0.62 * (t / 0.58) : 0.22 + 0.26 * ((t - 0.58) / 0.42);
       return long ? v : 1 - v;
     };
     let prev = base(0);
@@ -96,16 +98,23 @@ function Candles({ ex, plan }: { ex: Example; plan: boolean }) {
 
   const W = 640;
   const H = 360;
-  const cw = 9;
-  const gap = 4.6;
-  const y = (v: number) => H - (v * 0.78 + 0.11) * H;
+  const cw = 11;
+  const gap = 6;
+  const y = (v: number) => H - (v * 0.86 + 0.07) * H;
   const x = (i: number) => 18 + i * (cw + gap);
   const xEnd = x(candles.length) + 6;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label={`Graphique en chandeliers illustratif ${ex.pair} ${ex.tf}`}>
       {[0.2, 0.4, 0.6, 0.8].map((g) => (
-        <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke={CREAM} strokeOpacity="0.06" />
+        <g key={g}>
+          <line x1="0" x2={W} y1={H * g} y2={H * g} stroke={CREAM} strokeOpacity="0.07" />
+          {axis && (
+            <text x={W - 6} y={H * g - 4} textAnchor="end" fontSize="10" fill={CREAM} fillOpacity="0.4">
+              {price(ex.lo + (((H - H * g) / H - 0.07) / 0.86) * (ex.hi - ex.lo))}
+            </text>
+          )}
+        </g>
       ))}
       {plan && (
         <g>
@@ -118,7 +127,7 @@ function Candles({ ex, plan }: { ex: Example; plan: boolean }) {
           ].map(([v, label, color, dash]) => (
             <g key={label as string}>
               <line x1={xEnd} x2={W - 10} y1={y(v as number)} y2={y(v as number)} stroke={color as string} strokeWidth="1.4" strokeDasharray={dash as string} />
-              <text x={W - 14} y={y(v as number) - 5} textAnchor="end" fontSize="11" fontWeight="700" fill={color as string}>{label as string}</text>
+              <text x={xEnd + 8} y={y(v as number) - 5} textAnchor="start" fontSize="11" fontWeight="700" fill={color as string}>{label as string}</text>
             </g>
           ))}
         </g>
@@ -164,8 +173,9 @@ const STYLES = `
 @keyframes hs-row{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes hs-pulse{0%,100%{opacity:.35}50%{opacity:.8}}
 .hs-scan{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hs-scan.slow::before{animation-duration:5.5s;opacity:.8}
 .hs-scan::before{content:"";position:absolute;top:0;bottom:0;left:0;width:34%;
-  background:linear-gradient(90deg,transparent,rgb(200 169 98/.22) 70%,rgb(237 227 200/.9) 99%,transparent 100%);
+  background:linear-gradient(90deg,transparent,rgb(200 169 98/.14) 70%,rgb(237 227 200/.5) 99%,transparent 100%);
   animation:hs-scan 1.5s cubic-bezier(.4,0,.2,1) infinite}
 .hs-row{animation:hs-row .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i)*90ms)}
 .hs-skel{animation:hs-pulse 1.2s ease-in-out infinite;animation-delay:calc(var(--i)*120ms)}
@@ -341,23 +351,34 @@ export function HeroAnalyzer() {
       <section className="flex min-h-[18rem] flex-col gap-3" aria-label="Importer un graphique">
         <div className="relative flex-1 overflow-hidden rounded-2xl border" style={{ borderColor: "rgb(200 169 98 / 0.25)", background: "#0d0c0b" }}>
           {!showChart ? (
-            <label
-              className="flex h-full min-h-[16rem] cursor-pointer flex-col items-center justify-center gap-3 p-6 text-center transition-colors"
-              style={{ background: over ? "rgb(200 169 98 / 0.1)" : "transparent", outline: `1.5px dashed ${over ? GOLD : "rgb(200 169 98 / 0.4)"}`, outlineOffset: "-10px", borderRadius: 16 }}
-              onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-              onDragLeave={() => setOver(false)}
-              onDrop={drop}
-            >
-              <ImageUp size={30} color={GOLD} aria-hidden="true" />
-              <span className="grid gap-1">
-                <strong className="text-[15px] font-semibold">Déposez une capture de votre graphique</strong>
-                <small className="text-[12.5px]" style={{ color: "rgb(237 227 200 / 0.6)" }}>
-                  ou collez-la avec Ctrl+V. PNG, JPG ou WebP.
-                </small>
-              </span>
-              <span className="rounded-full px-4 py-2 text-[12.5px] font-bold uppercase tracking-wide" style={{ background: GOLD, color: INK }}>Choisir un fichier</span>
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = ""; }} />
-            </label>
+            <div className="relative h-full min-h-[22rem]">
+              <div className="absolute inset-x-0 top-0 h-[70%]" aria-hidden="true">
+                <Candles ex={EXAMPLES[0]} plan={false} axis />
+              </div>
+              <span className="hs-scan slow" aria-hidden="true" />
+              <label
+                className="absolute inset-0 flex cursor-pointer items-end justify-center p-3 transition-colors"
+                style={{ background: over ? "rgb(200 169 98 / 0.14)" : "transparent" }}
+                onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+                onDragLeave={() => setOver(false)}
+                onDrop={drop}
+              >
+                <span
+                  className="flex w-full flex-col items-center gap-3 rounded-2xl border px-5 py-4 text-center backdrop-blur-md sm:flex-row sm:text-left"
+                  style={{ background: "rgb(9 9 11 / 0.78)", borderColor: over ? GOLD : "rgb(200 169 98 / 0.45)", borderStyle: "dashed" }}
+                >
+                  <ImageUp size={26} color={GOLD} className="flex-none" aria-hidden="true" />
+                  <span className="grid flex-1 gap-0.5">
+                    <strong className="text-[14.5px] font-semibold">Déposez une capture de votre graphique</strong>
+                    <small className="text-[12px]" style={{ color: "rgb(237 227 200 / 0.65)" }}>
+                      ou collez-la avec Ctrl+V. PNG, JPG ou WebP.
+                    </small>
+                  </span>
+                  <span className="flex-none rounded-full px-4 py-2 text-[12px] font-bold uppercase tracking-wide" style={{ background: GOLD, color: INK }}>Choisir un fichier</span>
+                </span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+            </div>
           ) : (
             <div className="relative h-full min-h-[16rem] w-full">
               {preview ? (

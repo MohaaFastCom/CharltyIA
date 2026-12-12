@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowUpRight, ScanLine } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { HeroAnalyzer } from "@/components/landing/hero-analyzer";
+import { HeroBadge } from "@/components/landing/hero-badge";
 import { Beams } from "@/components/shared/beams";
+import { ChromeArcs } from "@/components/ui/chrome-arcs";
 import { ContainerScroll } from "@/components/ui/container-scroll";
+import { LogoMarquee } from "@/components/ui/logo-marquee";
+import { HERO_LOGOS } from "@/lib/platform-logos";
 
 const rise = (delay: number) => ({
   initial: { y: 22, opacity: 0 },
@@ -13,24 +18,38 @@ const rise = (delay: number) => ({
   transition: { delay, type: "spring" as const, bounce: 0, duration: 0.8 },
 });
 
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
 export function Hero() {
+  const wide = useWide();
   return (
-    <section data-tone="dark" className="relative overflow-hidden bg-ink pt-32 sm:pt-40">
-      <Beams />
-      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(58%_38%_at_46%_28%,rgb(8_7_6/0.82),transparent_100%)]" />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[560px] bg-[linear-gradient(180deg,transparent,rgb(200_164_110/0.55)_42%,#dfc496_62%,#f5ebd6)]" />
+    <section data-tone="dark" className="relative overflow-hidden bg-ink pt-28 sm:pt-32">
+      {wide ? (
+        <ChromeArcs interactive={false} tint={["#d9ab5f", "#f7e6bd"]} intensity={0.8} label="" style={{ position: "absolute", inset: 0 }} />
+      ) : (
+        <Beams />
+      )}
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(80%_62%_at_50%_42%,rgb(8_7_6/0.82),rgb(8_7_6/0.4)_65%,transparent_100%)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[560px] bg-[linear-gradient(180deg,transparent,rgb(200_164_110/0.5)_42%,#dfc496_62%,#f5ebd6)]" />
       <div data-tone="light" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[300px]" />
 
       <div className="relative">
         <ContainerScroll
           titleComponent={
             <div className="px-5">
-              <motion.p {...rise(0)} className="mx-auto inline-flex items-center gap-2 rounded-full border border-cream/20 bg-ink/50 px-4 py-2 text-[13px] text-cream backdrop-blur-xl">
-                <ScanLine className="size-4 text-sand" />
-                Propulsé par Vision IA Trading
-              </motion.p>
+              <HeroBadge />
 
-              <motion.h1 {...rise(0.08)} className="display mt-7 text-[clamp(2.7rem,7.6vw,6rem)] text-[#fbf2e0]">
+              <motion.h1 {...rise(0.08)} className="display mt-8 text-[clamp(2.7rem,7.2vw,5.6rem)] text-[#fbf2e0]">
                 Vos graphiques de trading <span className="frame">décryptés</span> par l&apos;IA
               </motion.h1>
 
@@ -47,9 +66,10 @@ export function Hero() {
                 </Link>
               </motion.div>
 
-              <motion.p {...rise(0.32)} className="mt-6 text-[13px] text-cream/60">
-                5 analyses gratuites par jour avec un compte. Aucune carte bancaire.
-              </motion.p>
+              <motion.div {...rise(0.32)} className="mx-auto mt-12 max-w-4xl">
+                <p className="text-[13px] text-cream/60">Lit les captures de vos plateformes, sans accès à votre compte de trading</p>
+                <LogoMarquee logos={HERO_LOGOS} tone="dark" className="mt-3 text-cream/75" />
+              </motion.div>
             </div>
           }
         >
