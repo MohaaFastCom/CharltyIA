@@ -183,27 +183,27 @@ export function Awards({
         aria-label={label}
         className={cn(
           "relative z-0 flex flex-col items-center justify-center overflow-hidden",
-          compact ? "h-[165px] w-[220px] p-2" : "p-6",
+          compact ? "h-[122px] w-[162px] p-1.5" : "p-6",
           className
         )}
       >
         <LaurelWreath />
-        <div className={cn("z-10 text-center", compact ? "px-5" : "px-8")} aria-hidden={label ? true : undefined}>
+        <div className={cn("z-10 text-center", compact ? "px-4" : "px-8")} aria-hidden={label ? true : undefined}>
           {tag !== "" && (
             <div
               className={cn(
                 "inline-block rounded-md font-bold tracking-wider text-[#09090B]",
-                compact ? "mb-1 px-2.5 py-0.5 text-[10px]" : "mt-6 mb-2 px-4 py-1",
+                compact ? "mb-0.5 px-2 py-px text-[7.5px]" : "mt-6 mb-2 px-4 py-1",
                 `bg-gradient-to-r ${levelColors[level]}`
               )}
             >
               {tag ?? level.toUpperCase()}
             </div>
           )}
-          <h1 className={cn("font-black tracking-tight", compact ? "text-2xl leading-none" : "text-4xl")}>{title}</h1>
-          <div className={cn("bg-gold mx-auto h-[1px]", compact ? "my-1.5 w-20" : "my-3 w-40")} />
+          <h1 className={cn("font-black tracking-tight", compact ? "text-lg leading-none" : "text-4xl")}>{title}</h1>
+          <div className={cn("bg-gold mx-auto h-[1px]", compact ? "my-1 w-14" : "my-3 w-40")} />
           {subtitle && (
-            <h2 className={cn("font-light", compact ? "mx-auto max-w-[8.5rem] text-[12.5px] leading-tight" : "mb-4 w-60 text-xl")}>{subtitle}</h2>
+            <h2 className={cn("font-light", compact ? "mx-auto max-w-[6.4rem] text-[9.5px] leading-tight" : "mb-4 w-60 text-xl")}>{subtitle}</h2>
           )}
           {recipient && <p className="text-gold/70 italic">{recipient}</p>}
           {date && <div className={cn("font-bold", compact ? "text-sm" : "text-xl")}>{date}</div>}
