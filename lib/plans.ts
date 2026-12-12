@@ -1,3 +1,8 @@
+/** Règle gratuite : source unique pour tous les textes du site. */
+export const TRIAL_DAYS = 7;
+export const FREE_RULE = "5 analyses gratuites par jour pendant 1 semaine (7 jours) à la création d’un compte.";
+export const FREE_RULE_AFTER = "Une fois la semaine d’essai écoulée, ou la limite du jour atteinte, il faut passer sur un abonnement payant pour continuer.";
+
 export type PlanId = "starter" | "pro";
 export type Interval = "month" | "year";
 export type Tier = "guest" | "free" | PlanId;
@@ -56,7 +61,7 @@ export const PLANS: Record<PlanId, PlanInfo> = {
 /** Quotas par palier. `day` = 24 h glissantes, `month` = 30 jours glissants. Ajuste ici. */
 export const QUOTAS: Record<Tier, { limit: number; window: "day" | "month" }> = {
   guest: { limit: 3, window: "day" },
-  free: { limit: 5, window: "day" },
+  free: { limit: 5, window: "day" }, // pendant TRIAL_DAYS jours après la création du compte
   starter: { limit: 60, window: "month" },
   pro: { limit: 300, window: "month" },
 };

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import type { AccountUser, UsageInfo } from "@/lib/analysis";
-import { isPlanId, QUOTAS, type Tier } from "@/lib/plans";
+import { isPlanId, QUOTAS, TRIAL_DAYS, type Tier } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,6 +9,8 @@ export type Account = {
   user: AccountUser | null;
   tier: Tier;
   ipHash: string;
+  /** Fin de la semaine d’essai (compte gratuit uniquement). */
+  trialEndsAt?: string | null;
 };
 
 export function hashIp(request: NextRequest | Request) {
@@ -38,14 +40,18 @@ export async function resolveAccount(request: NextRequest | Request): Promise<Ac
       .eq("user_id", user.id)
       .maybeSingle();
     const paid = sub && (sub.status === "active" || sub.status === "trialing") && isPlanId(sub.plan);
-    return { user: info, tier: paid ? (sub.plan as Tier) : "free", ipHash };
+    const trialEndsAt = !paid && user.created_at ? new Date(new Date(user.created_at).getTime() + TRIAL_DAYS * 86_400_000).toISOString() : null;
+    return { user: info, tier: paid ? (sub.plan as Tier) : "free", ipHash, trialEndsAt };
   } catch {
     return { user: null, tier: "guest", ipHash };
   }
 }
 
 export async function getUsage(account: Account): Promise<UsageInfo> {
-  const quota = QUOTAS[account.tier];
+  const base = QUOTAS[account.tier];
+  // Essai terminé : le compte gratuit n'a plus d'analyses, il faut un abonnement.
+  const trialOver = account.tier === "free" && !!account.trialEndsAt && Date.now() > new Date(account.trialEndsAt).getTime();
+  const quota = trialOver ? { ...base, limit: 0 } : base;
   const admin = createAdminClient();
   let used = 0;
   if (admin) {
