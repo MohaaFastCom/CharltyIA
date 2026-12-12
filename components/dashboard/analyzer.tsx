@@ -6,6 +6,8 @@ import { ImageUp, RotateCcw, UserPlus } from "lucide-react";
 import { ChartArt } from "@/components/shared/chart-art";
 import { hasLevels, type ChartAnalysis, type UsageInfo } from "@/lib/analysis";
 import { requestAnalysis, type AnalyzeError } from "@/lib/analyze-client";
+import { TrialPopup } from "@/components/shared/trial-popup";
+import { FREE_RULE, FREE_RULE_AFTER } from "@/lib/plans";
 import { price, riskReward } from "./data";
 import { Sheet, ratio2 } from "./kit";
 
@@ -88,9 +90,7 @@ function SignupCard({ signedIn, tier }: { signedIn: boolean; tier: UsageInfo["ti
   return (
     <div className="cb-well grid gap-3 rounded-2xl p-4 text-[13.5px]">
       <p>
-        {signedIn
-          ? "Besoin de plus d’analyses ? Starter en inclut 60 par mois, Trader Pro en inclut 300."
-          : "Créez un compte gratuit pour passer à 5 analyses par jour. Quelques secondes suffisent."}
+        {signedIn ? "Besoin de plus d’analyses ? Starter en inclut 60 par mois, Trader Pro en inclut 300." : FREE_RULE} {FREE_RULE_AFTER}
       </p>
       <div className="flex flex-wrap gap-2.5">
         {!signedIn && (
@@ -105,10 +105,16 @@ function SignupCard({ signedIn, tier }: { signedIn: boolean; tier: UsageInfo["ti
 export function AnalyzerSheet({ open, upload, usage, signedIn, onClose, onFile, onSample, onAdd, onReset }: {
   open: boolean; upload: Upload | null; usage: UsageInfo | null; signedIn: boolean; onClose: () => void; onFile: (file: File) => void; onSample: () => void; onAdd: () => void; onReset: () => void;
 }) {
+  const [popup, setPopup] = useState(false);
+  const launch = (file: File) => {
+    if (!signedIn) setPopup(true);
+    onFile(file);
+  };
   const result = upload?.result;
   const done = upload?.status === "done" && !!result;
   const levels = done && hasLevels(result);
   return (
+    <>
     <Sheet
       open={open}
       onClose={onClose}
@@ -125,7 +131,7 @@ export function AnalyzerSheet({ open, upload, usage, signedIn, onClose, onFile, 
       {!upload ? (
         <>
           <p className="cb-muted text-[14px]">Capture TradingView, MetaTrader, cTrader ou autre plateforme. Chartly lit la structure, la liquidité et propose un plan de trade.</p>
-          <DropZone onFile={onFile} onSample={onSample} />
+          <DropZone onFile={launch} onSample={onSample} />
           <UsageLine usage={usage} />
         </>
       ) : (
@@ -184,5 +190,7 @@ export function AnalyzerSheet({ open, upload, usage, signedIn, onClose, onFile, 
         </>
       )}
     </Sheet>
+    <TrialPopup open={popup} onClose={() => setPopup(false)} />
+    </>
   );
 }
