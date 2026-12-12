@@ -1,6 +1,9 @@
-import Image from "next/image";
+"use client";
+
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
+import { TRUSTPILOT_LOGO } from "@/components/landing/trustpilot-logo";
 
 type Platform = "instagram" | "linkedin" | "x" | "discord";
 
@@ -151,60 +154,71 @@ function TrustStars() {
   );
 }
 
-function ReviewCard({ review }: { review: Review }) {
+function ReviewCard({ review, index }: { review: Review; index: number }) {
+  const reduce = useReducedMotion();
   return (
-    <figure className="m-0 rounded-[22px] border border-gold/25 bg-[#fffdf8] p-7 shadow-[0_18px_40px_-26px_rgb(80_52_10/0.4)]">
-      <div className="flex items-start justify-between">
-        <span aria-hidden="true" className="font-serif text-[46px] leading-[0.8] font-black text-gold">
-          ”
-        </span>
-        <PlatformIcon platform={review.platform} />
-      </div>
-      <blockquote className="m-0 mt-3 text-[15.5px] leading-[1.45] text-ink">
-        <p>{review.text}</p>
-      </blockquote>
-      <figcaption className="mt-5 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-full bg-[linear-gradient(160deg,#f6e8cf,#c8a46e)] text-[14px] font-bold text-ink"
-        >
-          {initials(review.name)}
-        </span>
-        <span className="flex flex-col leading-tight">
-          <span className="text-[14.5px] font-semibold text-ink">{review.name}</span>
-          <span className="mt-0.5 text-[13.5px] text-ink/55">{review.role}</span>
-        </span>
-      </figcaption>
-    </figure>
+    <motion.div
+      animate={reduce ? undefined : { y: [0, -7, 0] }}
+      transition={{ duration: 5.2 + (index % 4) * 0.7, delay: index * 0.4, repeat: Infinity, ease: "easeInOut" }}
+    >
+      <figure className="m-0 rounded-[22px] border border-gold/25 bg-[#fffdf8] p-7 shadow-[0_18px_40px_-26px_rgb(80_52_10/0.4)]">
+        <div className="flex items-start justify-between">
+          <span aria-hidden="true" className="font-serif text-[46px] leading-[0.8] font-black text-gold">
+            ”
+          </span>
+          <PlatformIcon platform={review.platform} />
+        </div>
+        <blockquote className="m-0 mt-3 text-[15.5px] leading-[1.45] text-ink">
+          <p>{review.text}</p>
+        </blockquote>
+        <figcaption className="mt-5 flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-[43px] w-[43px] shrink-0 items-center justify-center rounded-full bg-[linear-gradient(160deg,#f6e8cf,#c8a46e)] text-[14px] font-bold text-ink"
+          >
+            {initials(review.name)}
+          </span>
+          <span className="flex flex-col leading-tight">
+            <span className="text-[14.5px] font-semibold text-ink">{review.name}</span>
+            <span className="mt-0.5 text-[13.5px] text-ink/55">{review.role}</span>
+          </span>
+        </figcaption>
+      </figure>
+    </motion.div>
   );
 }
 
 const FADE = "linear-gradient(to bottom, #000 76%, rgb(0 0 0 / 0.22) 100%)";
+/** Fondu depuis le noir de la section précédente vers le crème. */
+const EDGE_TOP = "linear-gradient(180deg,#080706 0%,#1a130b 10%,#6a4c2b 28%,#bf9a64 52%,#e4cb9f 78%,#f5ebd6 100%)";
+/** Fondu du crème vers le noir de la FAQ. */
+const EDGE_BOTTOM = "linear-gradient(180deg,#f6ecd5 0%,#e4cb9f 22%,#bf9a64 48%,#6a4c2b 72%,#1a130b 90%,#080706 100%)";
 
 export function Reviews() {
   return (
     <section
       id="avis"
       data-tone="light"
-      className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#f5ebd6,#efdfb9_58%,#f6ecd5)] px-4 pt-20 pb-20 sm:pt-24 sm:pb-24"
+      className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#f5ebd6,#efdfb9_50%,#f6ecd5)] px-4 pt-[210px] pb-[300px]"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[radial-gradient(60%_40%_at_50%_0%,rgb(255_255_255/0.5),transparent_70%)]"
-      />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[260px]" style={{ background: EDGE_TOP }} />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[340px]" style={{ background: EDGE_BOTTOM }} />
       <h2 className="sr-only">Avis clients</h2>
 
-      <div
-        className="mx-auto grid max-w-[1200px] grid-cols-1 gap-[15px] md:grid-cols-3 md:items-start"
-        style={{ maskImage: FADE, WebkitMaskImage: FADE }}
-      >
-        {COLUMNS.map((col, i) => (
-          <div key={i} className="flex flex-col gap-[15px]">
-            {col.map((idx) => (
-              <ReviewCard key={REVIEWS[idx].name} review={REVIEWS[idx]} />
-            ))}
-          </div>
-        ))}
+      {/* Perspective : côté gauche loin, côté droit proche, haut un peu plus loin que le bas. */}
+      <div className="mx-auto max-w-[1200px] md:[perspective:1800px]">
+        <div
+          className="grid grid-cols-1 gap-[15px] md:grid-cols-3 md:items-start md:[transform-origin:50%_35%] md:[transform:rotateX(5deg)_rotateY(-14deg)]"
+          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+        >
+          {COLUMNS.map((col, i) => (
+            <div key={i} className="flex flex-col gap-[15px]">
+              {col.map((idx) => (
+                <ReviewCard key={REVIEWS[idx].name} review={REVIEWS[idx]} index={idx} />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mt-14 flex flex-col items-center gap-8">
@@ -213,7 +227,8 @@ export function Reviews() {
         </Link>
 
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <Image src="/trustpilot-logo.png" alt="Trustpilot" width={978} height={273} className="h-[30px] w-auto" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={TRUSTPILOT_LOGO} alt="Trustpilot" width={108} height={30} className="h-[30px] w-auto" />
           <TrustStars />
         </div>
       </div>
