@@ -49,8 +49,11 @@ export function Hero() {
             <div className="px-5">
               <HeroBadge />
 
-              <motion.h1 {...rise(0.08)} className="display mt-8 text-[clamp(2.7rem,7.2vw,5.6rem)] text-[#fbf2e0]">
-                Vos graphiques de trading <span className="frame">décryptés</span> par l&apos;IA
+              <motion.h1 {...rise(0.08)} className="display mt-7 text-[clamp(2.5rem,11vw,3.6rem)] text-[#fbf2e0] sm:text-[clamp(2.4rem,5.3vw,4.4rem)]">
+                <span className="sm:block sm:whitespace-nowrap">Vos graphiques de trading</span>{" "}
+                <span className="sm:block sm:whitespace-nowrap">
+                  <span className="frame">décryptés</span> par l&apos;IA
+                </span>
               </motion.h1>
 
               <motion.p {...rise(0.16)} className="mx-auto mt-7 max-w-[62ch] text-[17px] leading-relaxed text-cream/80 sm:text-lg">

@@ -13,7 +13,7 @@ export const HERO_BADGES = {
 export const HERO_BADGE = { title: HERO_BADGES.clients, sub: `${HERO_BADGES.diploma.name} — ${HERO_BADGES.diploma.title}` };
 
 function Glow() {
-  return <span aria-hidden="true" className="absolute -inset-x-4 -inset-y-3 -z-10 rounded-full bg-[#C8A962]/25 blur-2xl" />;
+  return <span aria-hidden="true" className="absolute -inset-x-3 -inset-y-2 -z-10 rounded-full bg-[#C8A962]/25 blur-2xl" />;
 }
 
 export function HeroBadge() {
@@ -28,9 +28,9 @@ export function HeroBadge() {
       <motion.div
         animate={reduce ? undefined : { y: [0, -8, 0] }}
         transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
-        className="flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-8"
+        className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-5"
       >
-        <div className="relative flex w-full max-w-[330px] justify-center">
+        <div className="relative flex w-full max-w-[245px] justify-center">
           <Glow />
           <AwardBadge type="golden-kitty" eyebrow="Communauté Chartly" label={HERO_BADGES.clients} width={330} />
         </div>
