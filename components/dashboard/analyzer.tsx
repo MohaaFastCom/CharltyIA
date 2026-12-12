@@ -5,10 +5,11 @@ import { useState, type DragEvent } from "react";
 import { ImageUp, RotateCcw, UserPlus } from "lucide-react";
 import { ChartArt } from "@/components/shared/chart-art";
 import { hasLevels, type ChartAnalysis, type UsageInfo } from "@/lib/analysis";
+import { requestAnalysis, type AnalyzeError } from "@/lib/analyze-client";
 import { price, riskReward } from "./data";
 import { Sheet, ratio2 } from "./kit";
 
-export type AnalyzeError = { code: string; message: string };
+export { requestAnalysis, type AnalyzeError };
 
 export type Upload = {
   id: number;
@@ -37,43 +38,6 @@ export const SAMPLE_ANALYSIS: ChartAnalysis = {
   summary: "Le prix a balayé les creux puis cassé la structure à la hausse. Le retest de l’order block est le scénario d’entrée.",
   risks: ["Annonce macro proche", "Invalidation sous 4169"],
 };
-
-/** Réduit l'image avant l'envoi : l'analyse reste lisible et Vercel limite le corps à 4,5 Mo. */
-async function shrink(file: File): Promise<Blob> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
-    return blob ?? file;
-  } catch {
-    return file;
-  }
-}
-
-export async function requestAnalysis(file: File): Promise<{ analysis: ChartAnalysis; usage: UsageInfo }> {
-  const body = new FormData();
-  body.append("file", await shrink(file), "chart.jpg");
-  let res: Response;
-  try {
-    res = await fetch("/api/analyze", { method: "POST", body });
-  } catch {
-    throw { code: "network", message: "Connexion impossible. Vérifiez votre réseau et réessayez." } satisfies AnalyzeError;
-  }
-  const data = (await res.json().catch(() => null)) as { analysis?: ChartAnalysis; usage?: UsageInfo; error?: AnalyzeError } | null;
-  if (!res.ok || !data?.analysis || !data.usage) {
-    throw (data?.error ?? { code: "unknown", message: "L’analyse a échoué. Réessayez." }) satisfies AnalyzeError;
-  }
-  return { analysis: data.analysis, usage: data.usage };
-}
 
 function DropZone({ onFile, onSample }: { onFile: (file: File) => void; onSample: () => void }) {
   const [over, setOver] = useState(false);

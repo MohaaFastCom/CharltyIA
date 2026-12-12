@@ -17,7 +17,7 @@ import {
 } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
-import { PLANS } from "@/lib/plans";
+import { PLANS, QUOTAS } from "@/lib/plans";
 
 export type VitraPlan = {
   id: string;
@@ -28,6 +28,8 @@ export type VitraPlan = {
   yearly: number;
   /** Exact yearly total, shown as "facturés par an". Falls back to yearly × 12. */
   yearlyTotal?: number;
+  /** Analyses incluses par mois : sert au prix par analyse et aux carrés. */
+  analyses?: number;
   features: string[];
   popular?: boolean;
 };
@@ -58,6 +60,7 @@ export const DEFAULT_PLANS: VitraPlan[] = Object.values(PLANS).map((p) => ({
   monthly: p.monthly,
   yearly: p.yearlyTotal / 12,
   yearlyTotal: p.yearlyTotal,
+  analyses: QUOTAS[p.id].limit,
   popular: p.popular,
   features: p.features,
 }));
@@ -244,9 +247,11 @@ function PlanCard({
   tilt,
   fine,
   reduce,
+  maxAnalyses,
   onSelect,
 }: {
   plan: VitraPlan;
+  maxAnalyses: number;
   index: number;
   yearly: boolean;
   live: boolean;
@@ -288,6 +293,15 @@ function PlanCard({
   const money = (n: number) => `${n.toFixed(2).replace(".", ",")} ${currency}`;
   const meta = plan.monthly === 0 ? "Gratuit" : yearly ? `${money(plan.yearlyTotal ?? plan.yearly * 12)} facturés par an` : "Facturé au mois";
   const spoken = `${money(yearly ? plan.yearly : plan.monthly)} par mois`;
+  const unit = plan.analyses
+    ? {
+        now: (yearly ? (plan.yearlyTotal ?? plan.yearly * 12) / (plan.analyses * 12) : plan.monthly / plan.analyses),
+        base: plan.monthly / plan.analyses,
+        filled: Math.max(1, Math.round(plan.analyses / 10)),
+        total: Math.max(1, Math.round(maxAnalyses / 10)),
+      }
+    : null;
+  const unitMoney = (n: number) => `${n.toFixed(2).replace(".", ",")} ${currency}`;
   const d = (s: number) => ({ "--vt-d": `${s}s` }) as CSSProperties;
 
   return (
@@ -324,16 +338,31 @@ function PlanCard({
           )}
 
           <header className="vt-head">
+            <p className="vt-name vt-in-up" id={`${plan.id}-vt-name`} style={d(0.8 + index * 0.06)}>
+              {plan.name}
+            </p>
             <h3 className="vt-amount">
               <Odometer value={yearly ? plan.yearly : plan.monthly} live={live} currency={currency} />
               <span className="vt-sr">{spoken}</span>
             </h3>
-            <p className="vt-name vt-in-up" id={`${plan.id}-vt-name`} style={d(0.85 + index * 0.06)}>
-              {plan.name}
-            </p>
             <p className="vt-meta vt-in-up" style={d(0.91 + index * 0.06)}>
               <span key={meta}>{meta}</span>
             </p>
+            {unit && (
+              <div className="vt-unit vt-in-up" style={d(0.97 + index * 0.06)}>
+                <p className="vt-unit-label">L’analyse revient à</p>
+                <p className="vt-unit-price">
+                  <span key={unitMoney(unit.now)}>{unitMoney(unit.now)}</span>
+                  {yearly && unit.base - unit.now > 0.004 && <s>{unitMoney(unit.base)}</s>}
+                </p>
+                <div className="vt-pixels" role="img" aria-label={`${plan.analyses} analyses par mois`}>
+                  {Array.from({ length: unit.total }, (_, k) => (
+                    <i key={k} className={k < unit.filled ? "on" : ""} style={{ "--k": k } as CSSProperties} />
+                  ))}
+                </div>
+                <p className="vt-unit-note">{plan.analyses} analyses par mois · 1 carré = 10 analyses</p>
+              </div>
+            )}
           </header>
 
           <hr className="vt-rule" style={d(0.85 + index * 0.12)} />
@@ -513,6 +542,7 @@ export default function VitraPricing({
             currency={currency}
             ctaLabel={ctaLabel}
             tilt={tilt}
+            maxAnalyses={Math.max(...plans.map((x) => x.analyses ?? 0))}
             fine={fine}
             reduce={reduce}
             onSelect={choose}
@@ -623,7 +653,7 @@ const css = (filterId: string | null) => `
 
 /* the popular plan: taller, a brighter rim that never dims, a soft halo */
 .vt-slot.is-popular{margin-block:-16px;z-index:1}
-.vt-slot.is-popular .vt-head{padding-top:88px}
+.vt-slot.is-popular .vt-head{padding-top:66px}
 .vt-slot.is-popular::before{content:"";position:absolute;inset:-40px -30px;z-index:-1;pointer-events:none;border-radius:60px;
   background:radial-gradient(50% 50% at 50% 40%,rgba(255,255,255,.14),rgba(255,255,255,.04) 55%,transparent 75%)}
 .vt-slot.is-popular .vt-card{border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 30px rgba(255,255,255,.04),
@@ -655,9 +685,19 @@ const css = (filterId: string | null) => `
   animation:vt-shimmer 3.6s var(--vt-ease) 2.4s infinite}
 @keyframes vt-shimmer{0%{transform:translateX(-120%)}45%,100%{transform:translateX(120%)}}
 
-.vt-head{padding:72px 32px 0}
+.vt-head{padding:48px 32px 0}
 .vt-amount{margin:0;font-size:clamp(32px,3.1vw,42px);font-weight:600;line-height:1.1;letter-spacing:-.01em;color:var(--vt-cream)}
-.vt-name{margin:8px 0 0;font-size:14px;color:rgba(246,245,242,.82)}
+.vt-name{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--vt-cream)}
+.vt-unit{margin-top:18px;padding:14px 16px 13px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.vt-unit-label{margin:0;font-size:11.5px;color:rgba(246,245,242,.7)}
+.vt-unit-price{margin:2px 0 0;display:flex;align-items:baseline;gap:8px;font-size:26px;font-weight:650;letter-spacing:-.02em;color:var(--vt-cream);font-variant-numeric:tabular-nums}
+.vt-unit-price span{animation:vt-rise .6s var(--vt-ease) both}
+.vt-unit-price s{font-size:13px;font-weight:500;color:rgba(246,245,242,.5)}
+.vt-pixels{margin-top:10px;display:grid;grid-template-columns:repeat(15,1fr);gap:3px}
+.vt-pixels i{aspect-ratio:1;border-radius:1.5px;background:rgba(255,255,255,.13)}
+.vt-pixels i.on{background:#e9cf9a;box-shadow:0 0 6px rgba(233,207,154,.45);animation:vt-px .5s var(--vt-expo) calc(1.1s + var(--k) * 18ms) both}
+@keyframes vt-px{from{opacity:0;transform:scale(.4)}}
+.vt-unit-note{margin:9px 0 0;font-size:11px;color:rgba(246,245,242,.58)}
 .vt-meta{margin:2px 0 0;height:1.5em;overflow:clip;font-size:12px;color:rgba(246,245,242,.66);text-shadow:none}
 .vt-meta span{display:block;animation:vt-rise .6s var(--vt-ease) both}
 @keyframes vt-rise{from{transform:translateY(100%);opacity:0}}
@@ -772,7 +812,7 @@ const css = (filterId: string | null) => `
   .vt-slot{scroll-snap-align:center}
   .vt-card{min-height:520px}
   .vt-slot.is-popular{margin-block:0}
-  .vt-slot.is-popular .vt-head{padding-top:72px}
+  .vt-slot.is-popular .vt-head{padding-top:56px}
   .vt-billing{font-size:16px}
 }
 

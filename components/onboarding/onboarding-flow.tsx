@@ -140,9 +140,11 @@ export function OnboardingFlow({ next }: { next: string }) {
       );
       if (err) throw err;
       window.location.assign(next);
-    } catch {
+    } catch (e) {
+      console.error("[onboarding]", e);
+      const detail = (e as { code?: string; message?: string } | null)?.code ?? (e as { message?: string } | null)?.message ?? "";
       setSaving(false);
-      setError("Vos réponses n’ont pas pu être enregistrées.");
+      setError(`Vos réponses n’ont pas pu être enregistrées.${detail ? ` (${detail})` : ""}`);
     }
   };
 
