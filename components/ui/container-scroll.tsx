@@ -10,7 +10,7 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 export function ContainerScroll({ titleComponent, children }: { titleComponent: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const [mobile, setMobile] = useState(false);
 
   useEffect(() => {
@@ -20,9 +20,9 @@ export function ContainerScroll({ titleComponent, children }: { titleComponent: 
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  const rotate = useTransform(scrollYProgress, [0, 0.6], reduce ? [0, 0] : [20, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.6], reduce ? [1, 1] : mobile ? [0.82, 0.96] : [1.05, 1]);
-  const translate = useTransform(scrollYProgress, [0, 0.6], reduce ? [0, 0] : [0, -60]);
+  const rotate = useTransform(scrollYProgress, [0, 0.4], reduce ? [0, 0] : [20, 0]);
+  const scale = useTransform(scrollYProgress, [0, 0.4], reduce ? [1, 1] : mobile ? [0.82, 0.96] : [1.05, 1]);
+  const translate = useTransform(scrollYProgress, [0, 0.4], reduce ? [0, 0] : [0, -60]);
 
   return (
     <div ref={ref} className="relative flex items-start justify-center px-2 pb-16 md:px-10 md:pb-28">

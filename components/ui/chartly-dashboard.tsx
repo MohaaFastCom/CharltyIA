@@ -9,10 +9,9 @@ import { AccountMenu } from "@/components/auth/account-menu";
 import { useAccount } from "@/components/auth/use-account";
 import { AnalyzerSheet, requestAnalysis, SAMPLE_ANALYSIS, type AnalyzeError, type Upload } from "@/components/dashboard/analyzer";
 import { hasLevels } from "@/lib/analysis";
-import { initialActivity, initialSetups, type ActivityRow, type Period, type Setup, type View } from "@/components/dashboard/data";
+import { type ActivityRow, type Setup, type View } from "@/components/dashboard/data";
 import { Avatar, BACK, EXPO, Odometer, PillTabs, RiseTitle } from "@/components/dashboard/kit";
-import { DashboardView } from "@/components/dashboard/overview";
-import { PerformanceView } from "@/components/dashboard/performance";
+import { EmptyPanel } from "@/components/dashboard/empty";
 import { NEXT, SetupSheet, SetupsView } from "@/components/dashboard/setups";
 import { STYLE } from "@/components/dashboard/style";
 
@@ -49,9 +48,8 @@ export default function ChartlyDashboard({ ownerName: ownerNameProp, initialThem
     }
   });
   const [view, setView] = useState<View>(routeFromHash);
-  const [period, setPeriod] = useState<Period>("30 jours");
-  const [setups, setSetups] = useState<Setup[]>(initialSetups);
-  const [activity, setActivity] = useState<ActivityRow[]>(initialActivity);
+  const [setups, setSetups] = useState<Setup[]>([]);
+  const [, setActivity] = useState<ActivityRow[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [analyzer, setAnalyzer] = useState(() => new URLSearchParams(window.location.search).has("analyser"));
   const [upload, setUpload] = useState<Upload | null>(null);
@@ -312,10 +310,10 @@ export default function ChartlyDashboard({ ownerName: ownerNameProp, initialThem
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && <DashboardView period={period} onPeriod={setPeriod} pending={pending} onGo={go} onAnalyze={() => setAnalyzer(true)} toast={toast} />}
-                {view === "performance" && <PerformanceView period={period} onPeriod={setPeriod} rows={activity} toast={toast} />}
+                {(view === "dashboard" || view === "performance") && (
+                  <EmptyPanel kind={view} usage={account.usage} pending={pending} running={setups.filter((x) => x.status === "En cours").length} executed={setups.filter((x) => x.status === "Exécutés").length} onAnalyze={() => setAnalyzer(true)} />
+                )}
                 {view === "setups" && <SetupsView setups={setups} onOpen={setOpenId} />}
-                <p className="cb-faint mt-6 text-center text-xs">Données de démonstration</p>
               </motion.div>
             </AnimatePresence>
           </main>
