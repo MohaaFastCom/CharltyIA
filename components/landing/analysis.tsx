@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { ChartArt, type Layer } from "@/components/shared/chart-art";
 import { Fade } from "@/components/shared/fade";
+import { FollowUp } from "@/components/landing/follow-up";
 import { ChapterPlayer } from "@/components/ui/chapter-player";
 import { cn } from "@/lib/utils";
 
@@ -17,15 +18,6 @@ const readings: { id: Layer; tab: string; title: string; detail: string }[] = [
 ];
 
 const chapters = readings.map((reading, index) => ({ label: reading.tab, start: index * 5 }));
-
-const features = [
-  ["Multi-timeframes", "Superposez H4, H1 et M15 avant de décider."],
-  ["Setups similaires", "Comparez votre graphique aux configurations déjà rencontrées."],
-  ["Journal IA", "Chaque analyse est datée, classée et relisible."],
-  ["Alertes webhook et API", "Branchez vos setups validés sur vos propres outils."],
-  ["Export CSV", "Reprenez vos chiffres dans votre tableur."],
-  ["Risque du jour", "Gardez un œil sur la part de capital déjà engagée."],
-];
 
 const reveal = {
   initial: { opacity: 0, y: 36 },
@@ -112,22 +104,9 @@ export function Analysis() {
             </figure>
           </motion.div>
         </section>
-
-        <section id="fonctionnalites" className="mx-auto max-w-6xl px-5 pb-24">
-          <motion.h2 {...reveal} className="headline max-w-2xl">
-            Après la lecture, le suivi.
-          </motion.h2>
-          <motion.dl {...reveal} className="mt-10 grid border-t border-ink/15 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(([term, detail]) => (
-              <div key={term} className="border-b border-ink/15 py-6 pr-8">
-                <dt className="text-lg font-semibold tracking-[-0.025em]">{term}</dt>
-                <dd className="mt-1.5 text-[14.5px] leading-relaxed text-ink-soft/70">{detail}</dd>
-              </div>
-            ))}
-          </motion.dl>
-        </section>
       </div>
       <Fade />
+      <FollowUp />
     </>
   );
 }

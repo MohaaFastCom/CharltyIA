@@ -13,10 +13,10 @@ type Item = { title: string; text: string; soon?: boolean; tone: "cream" | "dark
 const ITEMS: Item[] = [
   { title: "Multi-timeframes", text: "Superposez H4, H1 et M15 avant de décider.", soon: true, tone: "cream" },
   { title: "Setups similaires", text: "Comparez votre graphique aux configurations déjà rencontrées.", soon: true, tone: "dark" },
-  { title: "Journal IA", text: "Chaque analyse est datée, classée et relisible.", tone: "gold" },
+  { title: "Journal IA", text: "Chaque analyse est datée, classée et relisible.", soon: true, tone: "gold" },
   { title: "Alertes webhook et API", text: "Branchez vos setups validés sur vos propres outils.", soon: true, tone: "dark" },
-  { title: "Export CSV", text: "Reprenez vos chiffres dans votre tableur.", tone: "gold" },
-  { title: "Risque du jour", text: "Gardez un œil sur la part de capital déjà engagée.", tone: "cream" },
+  { title: "Export CSV", text: "Reprenez vos chiffres dans votre tableur.", soon: true, tone: "gold" },
+  { title: "Risque du jour", text: "Gardez un œil sur la part de capital déjà engagée.", soon: true, tone: "cream" },
 ];
 
 const TONES = {
@@ -67,7 +67,7 @@ function Heading() {
         Après la lecture, le suivi.
       </h2>
       <p className="mt-3 max-w-xl text-[15px]" style={{ color: "rgb(237 227 200 / 0.65)" }}>
-        Chaque analyse reste exploitable : à relire, à comparer, à exporter.
+        Ce qui arrive après la lecture : relire, comparer, exporter.
       </p>
     </div>
   );
@@ -90,7 +90,7 @@ export function FollowUp() {
   );
 
   return (
-    <section id="suivi" style={{ background: INK }}>
+    <section id="fonctionnalites" data-tone="dark" style={{ background: INK }}>
       <div className={`mx-auto max-w-6xl px-5 py-20 ${reduce ? "" : "md:hidden"}`}>
         <Heading />
         {list}
