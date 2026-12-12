@@ -5,6 +5,7 @@ import { Hero } from "@/components/landing/hero";
 import { Navbar } from "@/components/landing/navbar";
 import { Performance } from "@/components/landing/performance";
 import { Pricing } from "@/components/landing/pricing";
+import { Reviews } from "@/components/landing/reviews";
 
 export default function Page() {
   return (
@@ -15,6 +16,7 @@ export default function Page() {
         <Analysis />
         <Performance />
         <Pricing />
+        <Reviews />
         <Faq />
       </main>
       <Footer />
