@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { GEMINI_MODEL, analyzeChart } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { FREE_RULE } from "@/lib/plans";
 import { getUsage, resolveAccount } from "@/lib/usage";
 
 export const runtime = "nodejs";
@@ -21,12 +22,15 @@ export async function POST(request: NextRequest) {
   const account = await resolveAccount(request);
   const before = await getUsage(account);
   if (before.remaining <= 0) {
+    const trialOver = account.tier === "free" && !!account.trialEndsAt && Date.now() > Date.parse(account.trialEndsAt);
     const message =
       account.tier === "guest"
-        ? "Vous avez utilisé vos analyses gratuites du jour. Créez un compte pour continuer."
-        : account.tier === "free"
-          ? "Vous avez atteint votre limite du jour. Passez à un abonnement pour analyser davantage."
-          : "Vous avez atteint votre limite de ce mois.";
+        ? `Vous avez utilisé vos analyses sans compte du jour. Créez un compte pour continuer : ${FREE_RULE}`
+        : trialOver
+          ? "Votre semaine d’essai gratuite est terminée. Passez à un abonnement payant pour continuer à analyser."
+          : account.tier === "free"
+            ? "Vous avez utilisé vos 5 analyses gratuites du jour. Elles reviennent d’ici 24 h, ou passez à un abonnement pour analyser davantage."
+            : "Vous avez atteint votre limite de ce mois.";
     return fail(429, "quota", message, { usage: before });
   }
 
