@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback } from "react";
+import { FREE_RULE, FREE_RULE_AFTER } from "@/lib/plans";
 import VitraPricing, { type VitraBilling, type VitraPlan } from "@/components/ui/vitra-glass-pricing";
 
 export function Pricing() {
@@ -20,11 +21,11 @@ export function Pricing() {
               Chaque lecture donne le biais, la structure, la liquidité, l’entrée, le stop, l’objectif et le ratio R/R.
             </p>
             <p className="mt-3 text-[13.5px] text-cream/60">
-              Pas encore décidé ?{" "}
+              {FREE_RULE} {FREE_RULE_AFTER}{" "}
               <Link href="/dashboard?analyser" className="text-gold underline underline-offset-4 hover:text-champagne">
-                Testez 3 analyses gratuites
+                Lancer une analyse
               </Link>
-              , sans compte. Paiement sécurisé par Stripe.
+              . Paiement sécurisé par Stripe.
             </p>
           </div>
         }

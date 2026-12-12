@@ -1,4 +1,7 @@
 import { LiquidAccordion } from "@/components/ui/liquid-glass-accordion";
+import { FREE_RULE, FREE_RULE_AFTER, PLANS } from "@/lib/plans";
+
+const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
 const items = [
   {
@@ -7,7 +10,7 @@ const items = [
   },
   {
     question: "Quels marchés et quelles unités de temps sont lus ?",
-    answer: "Forex, indices, matières premières, crypto et actions : tout graphique en chandeliers japonais, de M1 au mensuel. Chartly lit ce qui est affiché, vous n'avez rien à déclarer. Avec Desk / Funded, vous superposez plusieurs unités de temps, par exemple H4, H1 et M15.",
+    answer: "Forex, indices, matières premières, crypto et actions : tout graphique en chandeliers japonais, de M1 au mensuel. Chartly lit ce qui est affiché, vous n'avez rien à déclarer.",
   },
   {
     question: "Comment la liquidité et les order blocks sont-ils détectés ?",
@@ -19,7 +22,7 @@ const items = [
   },
   {
     question: "Quels sont les abonnements ?",
-    answer: "Starter est gratuit, avec 5 analyses par mois. Trader Pro coûte 19,99 € par mois, ou 15,99 € par mois en facturation annuelle. Desk / Funded coûte 39,99 € par mois, ou 31,99 € en annuel.",
+    answer: `${FREE_RULE} ${FREE_RULE_AFTER} Starter coûte ${eur(PLANS.starter.monthly)} par mois (60 analyses) et Trader Pro ${eur(PLANS.pro.monthly)} par mois (300 analyses). Les deux offres existent aussi en facturation annuelle.`,
   },
   {
     question: "Que deviennent mes captures d'écran ?",

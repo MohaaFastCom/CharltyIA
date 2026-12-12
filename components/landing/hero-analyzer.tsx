@@ -7,6 +7,8 @@ import { price, riskReward } from "@/components/dashboard/data";
 import type { ChartAnalysis } from "@/lib/analysis";
 import { requestAnalysis, savePendingChart, takePendingChart, type AnalyzeError } from "@/lib/analyze-client";
 import { createClient } from "@/lib/supabase/client";
+import { TrialPopup } from "@/components/shared/trial-popup";
+import { FREE_RULE, FREE_RULE_AFTER } from "@/lib/plans";
 
 const INK = "#09090B";
 const CREAM = "#EDE3C8";
@@ -59,6 +61,9 @@ const EXAMPLES: Example[] = [
     ],
   },
 ];
+
+/** Démo affichée dès l’arrivée : le tableau n’est jamais vide. */
+const DEFAULT_EXAMPLE = EXAMPLES[2];
 
 const LABELS = ["Structure de marché", "Liquidité", "Zone d’entrée", "Invalidation", "Cibles", "Ratio R/R"];
 
@@ -192,8 +197,9 @@ export function HeroAnalyzer() {
   const resumed = useRef(false);
   const visible = useRef(false);
 
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [example, setExample] = useState<Example | null>(null);
+  const [phase, setPhase] = useState<Phase>("done");
+  const [example, setExample] = useState<Example | null>(DEFAULT_EXAMPLE);
+  const [popup, setPopup] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<ChartAnalysis | null>(null);
   const [error, setError] = useState<AnalyzeError | null>(null);
@@ -208,14 +214,15 @@ export function HeroAnalyzer() {
       return null;
     });
     blob.current = null;
-    setExample(null);
+    setExample(DEFAULT_EXAMPLE);
     setAnalysis(null);
     setError(null);
     setFileError("");
-    setPhase("idle");
+    setPhase("done");
   }, []);
 
   const runReal = useCallback(async (file: Blob) => {
+    setExample(null);
     setPhase("loading");
     try {
       const { analysis: a, usage } = await requestAnalysis(file);
@@ -247,6 +254,8 @@ export function HeroAnalyzer() {
         return;
       }
       clear();
+      setExample(null);
+      if (!accountRef.current.user) setPopup(true);
       blob.current = file;
       setPreview(URL.createObjectURL(file));
       setPhase("scanning");
@@ -340,60 +349,41 @@ export function HeroAnalyzer() {
         : null;
 
   const busy = phase === "scanning" || phase === "loading";
-  const showChart = !!example || !!preview;
+  const isDemo = phase === "done" && !preview && example?.id === DEFAULT_EXAMPLE.id;
   const usage = account.usage;
 
   return (
     <div ref={root} className="grid gap-3 p-3 text-left md:grid-cols-[1.12fr_0.88fr] md:gap-4 md:p-5" style={{ color: CREAM, background: INK }}>
       <style>{STYLES}</style>
 
-      {/* Gauche : import / graphique */}
-      <section className="flex min-h-[18rem] flex-col gap-3" aria-label="Importer un graphique">
-        <div className="relative flex-1 overflow-hidden rounded-2xl border" style={{ borderColor: "rgb(200 169 98 / 0.25)", background: "#0d0c0b" }}>
-          {!showChart ? (
-            <div className="relative h-full min-h-[22rem]">
-              <div className="absolute inset-x-0 top-0 h-[70%]" aria-hidden="true">
-                <Candles ex={EXAMPLES[0]} plan={false} axis />
-              </div>
-              <span className="hs-scan slow" aria-hidden="true" />
-              <label
-                className="absolute inset-0 flex cursor-pointer items-end justify-center p-3 transition-colors"
-                style={{ background: over ? "rgb(200 169 98 / 0.14)" : "transparent" }}
-                onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-                onDragLeave={() => setOver(false)}
-                onDrop={drop}
-              >
-                <span
-                  className="flex w-full flex-col items-center gap-3 rounded-2xl border px-5 py-4 text-center backdrop-blur-md sm:flex-row sm:text-left"
-                  style={{ background: "rgb(9 9 11 / 0.78)", borderColor: over ? GOLD : "rgb(200 169 98 / 0.45)", borderStyle: "dashed" }}
-                >
-                  <ImageUp size={26} color={GOLD} className="flex-none" aria-hidden="true" />
-                  <span className="grid flex-1 gap-0.5">
-                    <strong className="text-[14.5px] font-semibold">Déposez une capture de votre graphique</strong>
-                    <small className="text-[12px]" style={{ color: "rgb(237 227 200 / 0.65)" }}>
-                      ou collez-la avec Ctrl+V. PNG, JPG ou WebP.
-                    </small>
-                  </span>
-                  <span className="flex-none rounded-full px-4 py-2 text-[12px] font-bold uppercase tracking-wide" style={{ background: GOLD, color: INK }}>Choisir un fichier</span>
-                </span>
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = ""; }} />
-              </label>
-            </div>
+      {/* Gauche : graphique, puis zone de dépôt juste en dessous */}
+      <section className="flex flex-col gap-3" aria-label="Graphique et import">
+        <div className="relative min-h-[15rem] flex-1 overflow-hidden rounded-2xl border" style={{ borderColor: "rgb(200 169 98 / 0.25)", background: "#0d0c0b" }}>
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="Votre capture" className="h-full w-full object-cover" />
           ) : (
-            <div className="relative h-full min-h-[16rem] w-full">
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="Votre capture" className="h-full w-full object-cover" />
-              ) : (
-                example && <Candles ex={example} plan={phase === "done"} />
-              )}
-              {busy && <span className="hs-scan" aria-hidden="true" />}
-              <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: "rgb(9 9 11 / 0.75)", border: "1px solid rgb(200 169 98 / 0.35)", color: GOLD }}>
-                {busy ? (phase === "loading" ? "Analyse en cours" : "Capture détectée") : phase === "gate" ? "Capture reçue" : example ? `${example.pair} ${example.tf}` : "Votre capture"}
-              </span>
-            </div>
+            <Candles ex={example ?? DEFAULT_EXAMPLE} plan={phase === "done" && !!example} />
           )}
+          {busy && <span className="hs-scan" aria-hidden="true" />}
+          <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: "rgb(9 9 11 / 0.75)", border: "1px solid rgb(200 169 98 / 0.35)", color: GOLD }}>
+            {busy ? (phase === "loading" ? "Analyse en cours" : "Capture détectée") : phase === "gate" ? "Capture reçue" : example ? `${example.pair} ${example.tf}` : "Votre capture"}
+          </span>
         </div>
+
+        <label
+          className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed px-4 py-5 text-center transition-colors"
+          style={{ borderColor: over ? GOLD : "rgb(200 169 98 / 0.4)", background: over ? "rgb(200 169 98 / 0.12)" : "rgb(237 227 200 / 0.03)" }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={drop}
+        >
+          <ImageUp size={26} color={GOLD} aria-hidden="true" />
+          <strong className="text-[14.5px] font-semibold">Déposez une capture de votre graphique</strong>
+          <small className="text-[12px]" style={{ color: "rgb(237 227 200 / 0.65)" }}>ou collez-la avec Ctrl+V. PNG, JPG ou WebP.</small>
+          <span className="mt-1 rounded-full px-5 py-2.5 text-[12px] font-bold uppercase tracking-wide" style={{ background: GOLD, color: INK }}>Choisir un fichier</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
 
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Exemples">
           <span className="mr-1 text-[12px]" style={{ color: "rgb(237 227 200 / 0.55)" }}>Essayer un exemple</span>
@@ -413,7 +403,7 @@ export function HeroAnalyzer() {
               {ex.pair} {ex.tf}
             </button>
           ))}
-          {showChart && (
+          {!isDemo && (
             <button type="button" onClick={clear} className="ml-auto inline-flex items-center gap-1.5 text-[12px] underline-offset-4 hover:underline" style={{ color: "rgb(237 227 200 / 0.7)" }}>
               <RotateCcw size={13} aria-hidden="true" />Nouveau graphique
             </button>
@@ -455,7 +445,7 @@ export function HeroAnalyzer() {
               <Lock size={20} color={GOLD} className="mx-auto" aria-hidden="true" />
               <p className="mt-2 text-[15px] font-semibold">Connectez-vous pour lancer l’analyse</p>
               <p className="mt-1.5 text-[12.5px] leading-relaxed" style={{ color: "rgb(237 227 200 / 0.65)" }}>
-                Votre capture est gardée le temps de la connexion. Compte gratuit : 5 analyses par jour, sans carte bancaire.
+                Votre capture est gardée le temps de la connexion. {FREE_RULE}
               </p>
               <button
                 type="button"
@@ -483,7 +473,10 @@ export function HeroAnalyzer() {
           <div role="alert" className="mt-3 rounded-xl border p-3.5 text-[13px]" style={{ borderColor: "rgb(200 169 98 / 0.4)", background: "rgb(200 169 98 / 0.08)" }}>
             <p>{error.message}</p>
             {error.code === "quota" && (
-              <a href="#pricing" className="mt-2 inline-block font-semibold underline underline-offset-4" style={{ color: GOLD }}>Voir les offres</a>
+              <>
+                <p className="mt-2 text-[12px] opacity-80">{FREE_RULE_AFTER}</p>
+                <a href="#pricing" className="mt-2 inline-block font-semibold underline underline-offset-4" style={{ color: GOLD }}>Voir les offres</a>
+              </>
             )}
           </div>
         )}
@@ -493,6 +486,7 @@ export function HeroAnalyzer() {
           {phase === "done" && analysis && usage && ` ${usage.remaining} analyses restantes ${usage.window === "day" ? "aujourd’hui" : "ce mois-ci"}.`}
         </p>
       </section>
+      <TrialPopup open={popup} onClose={() => setPopup(false)} onSignup={email} />
     </div>
   );
 }
