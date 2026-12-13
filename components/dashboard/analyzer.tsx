@@ -6,9 +6,11 @@ import { ImageUp, RotateCcw, UserPlus } from "lucide-react";
 import { ChartArt } from "@/components/shared/chart-art";
 import { hasLevels, type ChartAnalysis, type UsageInfo } from "@/lib/analysis";
 import { requestAnalysis, type AnalyzeError } from "@/lib/analyze-client";
+import { buildPlan } from "@/lib/chart-plan";
 import { TrialPopup } from "@/components/shared/trial-popup";
 import { FREE_RULE, FREE_RULE_AFTER } from "@/lib/plans";
 import { price, riskReward } from "./data";
+import { PlanActions, PlanViewer } from "./plan-viewer";
 import { Sheet, ratio2 } from "./kit";
 
 export { requestAnalysis, type AnalyzeError };
@@ -23,6 +25,32 @@ export type Upload = {
   error?: AnalyzeError;
   added: boolean;
 };
+
+// Tracé de démonstration (positions calées sur le graphique d'exemple ChartArt).
+const SAMPLE_PLAN = buildPlan(
+  {
+    entry_y: 686,
+    stop_y: 888,
+    target_y: 143,
+    trade_x_start: 630,
+    trade_x_end: 985,
+    zones: [
+      { kind: "order_block", label: "Order block", x_left: 402, x_right: 994, y_top: 671, y_bottom: 857 },
+      { kind: "sellside_liquidity", label: "Sell-side Liquidity", x_left: 293, x_right: 461, y_top: 756, y_bottom: 756 },
+      { kind: "mss", label: "MSS", x_left: 221, x_right: 485, y_top: 484, y_bottom: 484 },
+      { kind: "bullish_fvg", label: "Bullish FVG", x_left: 437, x_right: 509, y_top: 547, y_bottom: 640 },
+    ],
+    path: [
+      { x: 630, y: 686 },
+      { x: 678, y: 500 },
+      { x: 702, y: 531 },
+      { x: 750, y: 345 },
+      { x: 798, y: 267 },
+      { x: 870, y: 143 },
+    ],
+  },
+  { side: "Long", entry: 4182.4, stop: 4169.1, target: 4218.3 },
+);
 
 export const SAMPLE_ANALYSIS: ChartAnalysis = {
   instrument: "XAUUSD",
@@ -39,6 +67,7 @@ export const SAMPLE_ANALYSIS: ChartAnalysis = {
   target: 4218.3,
   summary: "Le prix a balayé les creux puis cassé la structure à la hausse. Le retest de l’order block est le scénario d’entrée.",
   risks: ["Annonce macro proche", "Invalidation sous 4169"],
+  plan: SAMPLE_PLAN,
 };
 
 function DropZone({ onFile, onSample }: { onFile: (file: File) => void; onSample: () => void }) {
@@ -106,6 +135,7 @@ export function AnalyzerSheet({ open, upload, usage, signedIn, onClose, onFile, 
   open: boolean; upload: Upload | null; usage: UsageInfo | null; signedIn: boolean; onClose: () => void; onFile: (file: File) => void; onSample: () => void; onAdd: () => void; onReset: () => void;
 }) {
   const [popup, setPopup] = useState(false);
+  const [viewerFor, setViewerFor] = useState<number | null>(null);
   const launch = (file: File) => {
     if (!signedIn) setPopup(true);
     onFile(file);
@@ -176,6 +206,7 @@ export function AnalyzerSheet({ open, upload, usage, signedIn, onClose, onFile, 
                     <li key={label} className="flex justify-between gap-4 border-b border-[var(--cb-line)] py-2.5 last:border-b-0"><span className="cb-muted">{label}</span><strong className="text-right font-semibold">{value}</strong></li>
                   ))}
                 </ul>
+                <PlanActions analysis={result} onPush={() => setViewerFor(upload.id)} />
                 {result.risks.length > 0 && (
                   <div className="grid gap-1.5">
                     <p className="text-[13px] font-semibold">Points de vigilance</p>
@@ -191,6 +222,7 @@ export function AnalyzerSheet({ open, upload, usage, signedIn, onClose, onFile, 
       )}
     </Sheet>
     <TrialPopup open={popup} onClose={() => setPopup(false)} />
+    {upload && done && result.plan ? <PlanViewer open={viewerFor === upload.id} onClose={() => setViewerFor(null)} analysis={result} imageUrl={upload.url} /> : null}
     </>
   );
 }
