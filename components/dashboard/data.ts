@@ -1,3 +1,5 @@
+import { realizedR, type ClosedTrade, type Outcome } from "@/lib/trade-result";
+
 export const periods = ["7 jours", "30 jours", "90 jours"] as const;
 export type Period = (typeof periods)[number];
 
@@ -96,6 +98,12 @@ export type Setup = {
   entry: number;
   stop: number;
   target: number;
+  /** Résultat une fois le setup clôturé (status « Exécutés »). */
+  outcome?: Outcome | null;
+  /** R réalisé : +R/R si gagné, -1 si perdu, 0 si breakeven. */
+  realizedR?: number | null;
+  /** Date de clôture (ISO 8601). */
+  closedAt?: string | null;
 };
 
 export const initialSetups: Setup[] = [
@@ -130,3 +138,34 @@ export const dailyRisk = { used: 1.2, limit: 2 };
 export const parseChange = (value: string) => Number(value.replace(/[^\d,+-]/g, "").replace(",", ".")) / 100;
 
 export const nets = (stats: { gains: number[]; losses: number[] }) => stats.gains.map((gain, i) => gain - stats.losses[i]);
+
+/** Clôture un setup : statut « Exécutés », résultat, R réalisé (+R/R, -1 ou 0) et date. Sans effet si le gain ne peut pas être chiffré. */
+export function closeSetup(setups: Setup[], id: string, outcome: Outcome, now: Date = new Date()): Setup[] {
+  return setups.map((setup) => {
+    if (setup.id !== id || setup.status === "Exécutés") return setup;
+    const r = realizedR(outcome, riskReward(setup));
+    if (r == null) return setup;
+    return { ...setup, status: "Exécutés", outcome, realizedR: r, closedAt: now.toISOString() };
+  });
+}
+
+/** Trades clôturés avec un résultat, du plus ancien au plus récent (les setups sans date gardent l'ordre de la liste, du plus récent au plus ancien). */
+export function closedTrades(setups: Setup[]): ClosedTrade[] {
+  return setups
+    .map((setup, index) => ({ setup, index }))
+    .filter(({ setup }) => setup.status === "Exécutés" && !!setup.outcome && setup.realizedR != null)
+    .sort((a, b) => {
+      const ta = a.setup.closedAt ? Date.parse(a.setup.closedAt) : Number.NEGATIVE_INFINITY;
+      const tb = b.setup.closedAt ? Date.parse(b.setup.closedAt) : Number.NEGATIVE_INFINITY;
+      if (ta !== tb) return ta < tb ? -1 : 1;
+      return b.index - a.index;
+    })
+    .map(({ setup }) => ({
+      id: setup.id,
+      name: setup.name,
+      side: setup.side,
+      rr: riskReward(setup),
+      outcome: setup.outcome as Outcome,
+      realizedR: setup.realizedR as number,
+    }));
+}

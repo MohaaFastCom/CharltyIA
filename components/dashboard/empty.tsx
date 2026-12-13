@@ -2,9 +2,14 @@
 
 import { ScanLine } from "lucide-react";
 import type { UsageInfo } from "@/lib/analysis";
+import { closedTrades, type Setup } from "./data";
+import { LivePerformance } from "./live-performance";
 
-/** Vues Dashboard et Performance d'un compte neuf : tout à zéro, aucune donnée inventée. */
-export function EmptyPanel({ kind, usage, pending, running, executed, onAnalyze }: { kind: "dashboard" | "performance"; usage: UsageInfo | null; pending: number; running: number; executed: number; onAnalyze: () => void }) {
+/** Vues Dashboard et Performance d'un compte neuf : tout à zéro, aucune donnée inventée.
+ *  Dès que `setups` contient un trade clôturé, la vue Performance affiche les vrais chiffres. */
+export function EmptyPanel({ kind, usage, pending, running, executed, onAnalyze, setups }: { kind: "dashboard" | "performance"; usage: UsageInfo | null; pending: number; running: number; executed: number; onAnalyze: () => void; setups?: Setup[] }) {
+  const trades = kind === "performance" && setups ? closedTrades(setups) : [];
+  if (trades.length > 0) return <LivePerformance trades={trades} />;
   const tiles = [
     { label: "Analyses restantes", value: usage ? `${usage.remaining} / ${usage.limit}` : "—", meta: usage?.window === "month" ? "Ce mois-ci" : "Aujourd’hui" },
     { label: "À valider", value: String(pending), meta: "Setups en attente" },
@@ -26,11 +31,11 @@ export function EmptyPanel({ kind, usage, pending, running, executed, onAnalyze 
       )}
       <div className="cb-pane grid place-items-center gap-3 rounded-[22px] px-6 py-16 text-center">
         <ScanLine size={28} aria-hidden="true" className="cb-faint" />
-        <p className="text-[17px] font-semibold">{kind === "dashboard" ? "Rien à afficher pour l’instant" : "Le suivi de performance arrive bientôt"}</p>
+        <p className="text-[17px] font-semibold">{kind === "dashboard" ? "Rien à afficher pour l’instant" : "Aucun trade exécuté pour l’instant"}</p>
         <p className="cb-muted max-w-md text-[14px]">
           {kind === "dashboard"
             ? "Analysez votre premier graphique, puis ajoutez-le à vos setups. Vos chiffres commencent à zéro."
-            : "Le PnL et le winrate seront calculés à partir de vos setups exécutés. Pour l’instant, il n’y a aucune donnée."}
+            : "Le PnL et le winrate sont calculés à partir de vos setups exécutés. Clôturez un setup en cours (gagné, perdu ou breakeven) pour les voir apparaître."}
         </p>
         <button type="button" className="cb-btn cb-btn-ink mt-2" onClick={onAnalyze}>Analyser un graphique</button>
       </div>

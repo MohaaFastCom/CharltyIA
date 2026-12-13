@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { ArrowDown, ArrowUp, Check, Search, TriangleAlert } from "lucide-react";
+import { CLOSE_CHOICES, realizedR, signedR, type Outcome } from "@/lib/trade-result";
 import { price, riskReward, setupStatuses, type Setup, type SetupStatus } from "./data";
+import { ResultBadge } from "./result-badge";
 import { Avatar, BACK, Count, EXPO, Land, Segmented, Sheet, num, ratio2 } from "./kit";
 
 export const FLOW: SetupStatus[] = ["À valider", "En cours", "Exécutés"];
@@ -110,7 +112,7 @@ export function SetupsView({ setups, onOpen }: { setups: Setup[]; onOpen: (id: s
                   <td className="cb-muted whitespace-nowrap px-3.5 py-1.5 max-lg:hidden">{s.source}</td>
                   <td className="whitespace-nowrap px-3.5 py-1.5"><span className="inline-flex items-center gap-1 font-semibold">{s.side === "Long" ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}{s.side}</span></td>
                   <td className="whitespace-nowrap px-3.5 py-1.5 text-right max-md:hidden">1 : {ratio2(riskReward(s))}</td>
-                  <td className="whitespace-nowrap py-1.5 pl-3.5 pr-5"><StatusDot s={s.status} /></td>
+                  <td className="whitespace-nowrap py-1.5 pl-3.5 pr-5"><span className="inline-flex items-center gap-2"><StatusDot s={s.status} />{s.status === "Exécutés" && s.outcome ? <ResultBadge outcome={s.outcome} r={s.realizedR} /> : null}</span></td>
                 </motion.tr>
               ))}
             </tbody>
@@ -127,23 +129,62 @@ export function SetupsView({ setups, onOpen }: { setups: Setup[]; onOpen: (id: s
   );
 }
 
-export function SetupSheet({ setup, onClose, onAdvance }: { setup: Setup | null; onClose: () => void; onAdvance: (id: string) => void }) {
+/** Choix du résultat à la clôture d'un setup « En cours ». */
+function OutcomePicker({ rr, value, onChange }: { rr: number; value: Outcome | null; onChange: (outcome: Outcome) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Résultat du trade" className="grid gap-2">
+      <p className="text-[13px] font-semibold">Résultat du trade</p>
+      {CLOSE_CHOICES.map(({ outcome, label }) => {
+        const r = realizedR(outcome, rr);
+        const on = value === outcome;
+        return (
+          <button
+            key={outcome}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            disabled={r == null}
+            onClick={() => onChange(outcome)}
+            className={`cb-well flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-shadow disabled:opacity-40 ${on ? "shadow-[inset_0_0_0_2px_var(--cb-pill)]" : "hover:shadow-[inset_0_0_0_1px_var(--cb-line)]"}`}
+          >
+            <span className="flex items-center gap-2.5 text-[14.5px] font-semibold">
+              <span className={`grid h-[18px] w-[18px] place-items-center rounded-full ${on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "shadow-[inset_0_0_0_1.5px_var(--cb-line)]"}`} aria-hidden="true">{on && <Check size={12} strokeWidth={3} />}</span>
+              {label}
+            </span>
+            <span className="cb-faint text-[12.5px]">{r == null ? "—" : outcome === "breakeven" ? "0 R" : `${signedR(r)} R`}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SetupSheet({ setup, onClose, onAdvance, onResult }: { setup: Setup | null; onClose: () => void; onAdvance: (id: string) => void; onResult?: (id: string, outcome: Outcome) => void }) {
   const [held, setHeld] = useState<Setup | null>(setup);
+  const [picked, setPicked] = useState<{ id: string; outcome: Outcome } | null>(null);
   useEffect(() => { if (setup) setHeld(setup); }, [setup]);
   const s = setup ?? held;
   const reach = s ? FLOW.indexOf(s.status) : 0;
   const next = s ? NEXT[s.status] : undefined;
+  // Un setup « En cours » se clôture en choisissant son résultat ; sans `onResult`, l'ancien bouton reste en place.
+  const closing = !!s && !!onResult && s.status === "En cours";
+  const choice = s && picked?.id === s.id ? picked.outcome : null;
   return (
     <Sheet
       open={!!setup}
       onClose={onClose}
       title={s ? s.name : "Setup"}
-      footer={s && (next ? <button type="button" className="cb-btn cb-btn-ink" onClick={() => onAdvance(s.id)}>{next.label}</button> : <button type="button" className="cb-btn cb-btn-ink" onClick={onClose}>Fermer</button>)}
+      footer={s && (closing ? (
+        <>
+          <button type="button" className="cb-btn cb-btn-ghost" onClick={onClose}>Annuler</button>
+          <button type="button" className="cb-btn cb-btn-ink" disabled={!choice} onClick={() => choice && onResult?.(s.id, choice)}>Valider le résultat</button>
+        </>
+      ) : next ? <button type="button" className="cb-btn cb-btn-ink" onClick={() => onAdvance(s.id)}>{next.label}</button> : <button type="button" className="cb-btn cb-btn-ink" onClick={onClose}>Fermer</button>)}
     >
       {s && (
         <>
           <div className="cb-faint flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
-            <StatusDot s={s.status} /><span>Analysé à {s.time}</span><span>{s.source}</span>
+            <StatusDot s={s.status} />{s.status === "Exécutés" && s.outcome ? <ResultBadge outcome={s.outcome} r={s.realizedR} /> : null}<span>Analysé à {s.time}</span><span>{s.source}</span>
           </div>
           <p className="cb-muted text-[14px]">{s.description}</p>
           {reach >= 0 ? (
@@ -164,8 +205,9 @@ export function SetupSheet({ setup, onClose, onAdvance }: { setup: Setup | null;
           ) : (
             <p className="cb-well flex items-start gap-2.5 rounded-2xl p-3.5 text-[13.5px]"><TriangleAlert size={18} className="mt-px flex-none text-[var(--cb-down)]" aria-hidden="true" />Alerte active : surveillez ce niveau avant d&apos;entrer.</p>
           )}
+          {closing && <OutcomePicker rr={riskReward(s)} value={choice} onChange={(outcome) => setPicked({ id: s.id, outcome })} />}
           <dl className="m-0 grid grid-cols-2 gap-2.5">
-            {[["Entry", price(s.entry)], ["Stop loss", price(s.stop)], ["Take profit", price(s.target)], ["Risk/reward", `1 : ${ratio2(riskReward(s))}`], ["Sens", s.side], ["Référence", s.id]].map(([label, value]) => (
+            {[["Entry", price(s.entry)], ["Stop loss", price(s.stop)], ["Take profit", price(s.target)], ["Risk/reward", `1 : ${ratio2(riskReward(s))}`], ["Sens", s.side], ["Référence", s.id], ...(s.status === "Exécutés" && s.outcome ? [["Résultat", s.outcome === "win" ? "Gagné" : s.outcome === "loss" ? "Perdu" : "Breakeven"], ["R réalisé", `${signedR(s.realizedR ?? 0)} R`]] : [])].map(([label, value]) => (
               <div key={label} className="cb-well grid gap-0.5 rounded-2xl px-3.5 py-3"><dt className="cb-faint text-xs">{label}</dt><dd className="m-0 text-[15px] font-semibold">{value}</dd></div>
             ))}
           </dl>
