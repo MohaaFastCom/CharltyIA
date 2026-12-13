@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { ChartArt, type Layer } from "@/components/shared/chart-art";
 import { Fade } from "@/components/shared/fade";
-import { FollowUp } from "@/components/landing/follow-up";
+import { HowItWorks } from "@/components/landing/how-it-works";
 import { ChapterPlayer } from "@/components/ui/chapter-player";
 import { cn } from "@/lib/utils";
 
@@ -106,7 +106,7 @@ export function Analysis() {
         </section>
       </div>
       <Fade />
-      <FollowUp />
+      <HowItWorks />
     </>
   );
 }
