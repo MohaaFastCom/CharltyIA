@@ -9,11 +9,13 @@ import { AccountMenu } from "@/components/auth/account-menu";
 import { useAccount } from "@/components/auth/use-account";
 import { AnalyzerSheet, requestAnalysis, SAMPLE_ANALYSIS, type AnalyzeError, type Upload } from "@/components/dashboard/analyzer";
 import { hasLevels } from "@/lib/analysis";
-import { type ActivityRow, type Setup, type View } from "@/components/dashboard/data";
+import { closeSetup, type ActivityRow, type Setup, type View } from "@/components/dashboard/data";
 import { Avatar, BACK, EXPO, Odometer, PillTabs, RiseTitle } from "@/components/dashboard/kit";
 import { EmptyPanel } from "@/components/dashboard/empty";
 import { NEXT, SetupSheet, SetupsView } from "@/components/dashboard/setups";
+import { loadSetups, saveSetups } from "@/components/dashboard/storage";
 import { STYLE } from "@/components/dashboard/style";
+import { resultBadge, type Outcome } from "@/lib/trade-result";
 
 export type ChartlyTheme = "light" | "dark";
 
@@ -62,6 +64,18 @@ export default function ChartlyDashboard({ ownerName: ownerNameProp, initialThem
       window.localStorage.setItem("chartly-theme", theme);
     } catch {}
   }, [theme]);
+
+  // Les setups sont enregistrés dans le navigateur, séparément pour chaque compte : ils survivent au rechargement de la page.
+  const storeKey = account.status === "ready" ? `chartly-setups:${account.user?.id ?? "guest"}` : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!storeKey || loadedKey === storeKey) return;
+    setSetups(loadSetups(storeKey));
+    setLoadedKey(storeKey);
+  }, [storeKey, loadedKey]);
+  useEffect(() => {
+    if (storeKey && loadedKey === storeKey) saveSetups(storeKey, setups);
+  }, [setups, storeKey, loadedKey]);
 
   const toast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -150,6 +164,16 @@ export default function ChartlyDashboard({ ownerName: ownerNameProp, initialThem
     setSetups((items) => items.map((s) => (s.id === id ? { ...s, status: step.status } : s)));
     toast(`${target.name} ${target.status === "À valider" ? "validé" : "marqué comme exécuté"}`);
     if (step.status === "Exécutés") setOpenId(null);
+  };
+
+  const closeTrade = (id: string, outcome: Outcome) => {
+    const target = setups.find((s) => s.id === id);
+    if (!target || target.status !== "En cours") return;
+    const closed = closeSetup(setups, id, outcome).find((s) => s.id === id);
+    if (!closed || closed.status !== "Exécutés") return;
+    setSetups((items) => closeSetup(items, id, outcome));
+    toast(`${target.name} clôturé : ${resultBadge(outcome, closed.realizedR ?? null).text}`);
+    setOpenId(null);
   };
 
   const analyze = async (file: File) => {
@@ -311,7 +335,7 @@ export default function ChartlyDashboard({ ownerName: ownerNameProp, initialThem
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
                 {(view === "dashboard" || view === "performance") && (
-                  <EmptyPanel kind={view} usage={account.usage} pending={pending} running={setups.filter((x) => x.status === "En cours").length} executed={setups.filter((x) => x.status === "Exécutés").length} onAnalyze={() => setAnalyzer(true)} />
+                  <EmptyPanel kind={view} usage={account.usage} pending={pending} running={setups.filter((x) => x.status === "En cours").length} executed={setups.filter((x) => x.status === "Exécutés").length} onAnalyze={() => setAnalyzer(true)} setups={setups} />
                 )}
                 {view === "setups" && <SetupsView setups={setups} onOpen={setOpenId} />}
               </motion.div>
@@ -319,7 +343,7 @@ export default function ChartlyDashboard({ ownerName: ownerNameProp, initialThem
           </main>
         </div>
 
-        <SetupSheet setup={open} onClose={() => setOpenId(null)} onAdvance={advance} />
+        <SetupSheet setup={open} onClose={() => setOpenId(null)} onAdvance={advance} onResult={closeTrade} />
         <AnalyzerSheet open={analyzer} upload={upload} usage={account.usage} signedIn={!!account.user} onClose={() => setAnalyzer(false)} onFile={analyze} onSample={showSample} onAdd={addSetup} onReset={() => setUpload(null)} />
 
         <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center gap-2 lg:bottom-[18px]" role="status" aria-live="polite">
