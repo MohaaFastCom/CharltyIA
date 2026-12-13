@@ -134,34 +134,77 @@ function normalize(raw: Raw): ChartAnalysis {
   };
 }
 
+/* ── Appel à Gemini avec nouvelles tentatives ──
+   Les erreurs 503 « ServiceUnavailable » (serveurs de Google surchargés) sont passagères : Google recommande de
+   réessayer avec un délai croissant. Le total reste sous la limite de 60 s de la route (maxDuration). */
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL?.trim() || "";
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const DEADLINE_MS = 56_000;
+const MAX_ATTEMPTS = 3;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+type Attempt = { ok: true; res: Response } | { ok: false; kind: "timeout" | "network" | "http"; status?: number };
+
+async function attemptOnce(model: string, body: string, key: string, timeoutMs: number): Promise<Attempt> {
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.ok) return { ok: true, res };
+    console.error("[gemini] HTTP", res.status, model, (await res.text()).slice(0, 300));
+    return { ok: false, kind: "http", status: res.status };
+  } catch (error) {
+    const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    console.error("[gemini]", timeout ? "timeout" : "réseau", model, error instanceof Error ? error.message : error);
+    return { ok: false, kind: timeout ? "timeout" : "network" };
+  }
+}
+
 export async function analyzeChart(image: { mimeType: string; base64: string }): Promise<GeminiResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { ok: false, code: "config", message: "Clé Gemini manquante côté serveur." };
 
-  let res: Response;
-  try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [
-          {
-            role: "user",
-            parts: [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }, { text: "Analyse ce graphique." }],
-          },
-        ],
-        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, maxOutputTokens: 8192 },
-      }),
-      signal: AbortSignal.timeout(55_000),
-    });
-  } catch {
-    return { ok: false, code: "upstream", message: "Le service d'analyse ne répond pas. Réessayez dans un instant." };
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: [
+      {
+        role: "user",
+        parts: [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }, { text: "Analyse ce graphique." }],
+      },
+    ],
+    generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, maxOutputTokens: 8192 },
+  });
+
+  const started = Date.now();
+  let res: Response | null = null;
+  let failure: Extract<Attempt, { ok: false }> = { ok: false, kind: "network" };
+
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const remaining = DEADLINE_MS - (Date.now() - started);
+    if (remaining < 5_000) break;
+    // 3e essai : modèle de secours si GEMINI_FALLBACK_MODEL est défini
+    const model = attempt === MAX_ATTEMPTS - 1 && FALLBACK_MODEL ? FALLBACK_MODEL : GEMINI_MODEL;
+    const result = await attemptOnce(model, body, key, attempt === 0 ? Math.min(remaining, 40_000) : remaining);
+    if (result.ok) {
+      res = result.res;
+      break;
+    }
+    failure = result;
+    if (result.kind === "http" && !RETRYABLE.has(result.status ?? 0)) break; // 400, 401, 403… : inutile de réessayer
+    if (attempt < MAX_ATTEMPTS - 1) await sleep(1_200 * (attempt + 1));
   }
 
-  if (!res.ok) {
-    console.error("[gemini] HTTP", res.status, (await res.text()).slice(0, 300));
-    return { ok: false, code: "upstream", message: "Le service d'analyse est indisponible. Réessayez dans un instant." };
+  if (!res) {
+    const busy = failure.kind === "http" && (failure.status === 503 || failure.status === 429);
+    const message = busy
+      ? "Les serveurs d'analyse sont très sollicités en ce moment. Réessayez dans une minute."
+      : failure.kind === "timeout"
+        ? "L'analyse a pris trop de temps. Réessayez, ou importez une capture plus légère."
+        : "Le service d'analyse est momentanément indisponible. Réessayez dans un instant.";
+    return { ok: false, code: "upstream", message };
   }
 
   const json = (await res.json()) as {
