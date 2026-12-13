@@ -1,4 +1,5 @@
 import type { ChartAnalysis } from "@/lib/analysis";
+import { ZONE_KINDS, buildPlan, type RawPlan } from "@/lib/chart-plan";
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 
@@ -13,10 +14,19 @@ Règles :
 - instrument et timeframe : recopie ce qui est affiché (ex. XAUUSD, H1), sinon null.
 - probability : estimation prudente entre 20 et 85, jamais une certitude. confidence reflète la lisibilité de l'image et la clarté du signal.
 - summary : 2 phrases maximum. risks : 3 éléments maximum, courts et concrets (événements, niveaux invalidants).
-- Ne promets aucun gain. Tu fournis une lecture technique, pas un conseil en investissement.`;
+- Ne promets aucun gain. Tu fournis une lecture technique, pas un conseil en investissement.
+
+Tracé sur l'image (pour dessiner l'analyse sur la capture) :
+- Toutes les positions sont des entiers dans un repère de 0 à 1000 couvrant l'image entière : x = 0 à gauche, 1000 à droite ; y = 0 en haut, 1000 en bas.
+- entry_y, stop_y, target_y : position verticale exacte des niveaux entry, stop et target (les mêmes que les prix lus sur l'échelle). Long : target_y < entry_y < stop_y. Short : stop_y < entry_y < target_y. Mets null si ces niveaux sont null.
+- trade_x_start : position x de la dernière bougie visible, là où le plan démarre. trade_x_end : jusqu'où prolonger la boîte de trade vers la droite (1000 maximum), dans l'espace libre à droite s'il existe.
+- zones : 0 à 6 zones réellement visibles sur le graphique, jamais inventées. kind : bullish_fvg, bearish_fvg, buyside_liquidity (liquidité au-dessus d'un sommet), sellside_liquidity (liquidité sous un creux), mss (cassure de structure) ou order_block. label : 1 à 3 mots (ex. Bullish FVG, MSS). Boîte : x_left, x_right, y_top, y_bottom (y_top < y_bottom). Pour une liquidité ou un mss, c'est une ligne horizontale : y_top et y_bottom identiques, de x_left à x_right sur la longueur de la ligne. price_top et price_bottom : prix lus sur l'échelle, null s'ils sont illisibles.
+- path : 3 à 8 points {x, y}, de gauche à droite, de la trajectoire projetée du prix : de la dernière bougie jusqu'à la zone d'entrée, puis jusqu'à la cible. Liste vide si side est "Aucun".`;
 
 const str = (nullable = false) => ({ type: "STRING", ...(nullable ? { nullable: true } : {}) });
 const num = { type: "NUMBER", nullable: true };
+const int = { type: "INTEGER", nullable: true };
+const pos = { type: "INTEGER" };
 
 const SCHEMA = {
   type: "OBJECT",
@@ -37,15 +47,41 @@ const SCHEMA = {
     target: num,
     summary: str(),
     risks: { type: "ARRAY", items: { type: "STRING" } },
+    entry_y: int,
+    stop_y: int,
+    target_y: int,
+    trade_x_start: int,
+    trade_x_end: int,
+    zones: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          kind: { type: "STRING", enum: ZONE_KINDS },
+          label: str(),
+          x_left: pos,
+          x_right: pos,
+          y_top: pos,
+          y_bottom: pos,
+          price_top: num,
+          price_bottom: num,
+        },
+        required: ["kind", "label", "x_left", "x_right", "y_top", "y_bottom"],
+      },
+    },
+    path: {
+      type: "ARRAY",
+      items: { type: "OBJECT", properties: { x: pos, y: pos }, required: ["x", "y"] },
+    },
   },
-  required: ["is_chart", "reason", "bias", "side", "structure", "liquidity", "zone", "probability", "confidence", "summary", "risks"],
+  required: ["is_chart", "reason", "bias", "side", "structure", "liquidity", "zone", "probability", "confidence", "summary", "risks", "zones", "path"],
 };
 
 export type GeminiResult =
   | { ok: true; analysis: ChartAnalysis }
   | { ok: false; code: "config" | "not_chart" | "upstream" | "parse"; message: string };
 
-type Raw = {
+type Raw = RawPlan & {
   is_chart?: boolean;
   reason?: string;
   instrument?: string | null;
@@ -94,6 +130,7 @@ function normalize(raw: Raw): ChartAnalysis {
     target: target ?? null,
     summary: raw.summary?.trim() || "",
     risks: Array.isArray(raw.risks) ? raw.risks.filter((r) => typeof r === "string" && r.trim()).slice(0, 3) : [],
+    plan: buildPlan(raw, { side, entry: entry ?? null, stop: stop ?? null, target: target ?? null }),
   };
 }
 
