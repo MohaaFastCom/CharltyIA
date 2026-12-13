@@ -5,7 +5,6 @@ import { useState, type FocusEvent, type PointerEvent } from "react";
 import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { ChartArt, type Layer } from "@/components/shared/chart-art";
-import { Fade } from "@/components/shared/fade";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { ChapterPlayer } from "@/components/ui/chapter-player";
 import { cn } from "@/lib/utils";
@@ -105,7 +104,6 @@ export function Analysis() {
           </motion.div>
         </section>
       </div>
-      <Fade />
       <HowItWorks />
     </>
   );
