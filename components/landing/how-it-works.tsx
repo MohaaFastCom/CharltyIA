@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /* ───────────── À RÉGLER ─────────────
    1) VIDEO_SRC : chemin de ta vidéo dans le dossier /public (ex. public/videos/chartly-demo.mp4)
    2) start    : seconde de la vidéo où chaque étape commence                       */
-const VIDEO_SRC = "/videos/chartly-demo.mp4";
+const VIDEO_SRC = "/video/chartly-demo.mp4";
 
 const steps = [
   { title: "Importez votre graphique", start: 0 },
