@@ -32,6 +32,15 @@ const ZONE_COLOR: Record<ZoneKind, string> = {
   sellside_liquidity: GOLD,
   mss: CREAM,
 };
+/** Noms courts utilisés sur petits écrans, pour garder le graphique lisible. */
+const ZONE_SHORT: Record<ZoneKind, string> = {
+  bullish_fvg: "Bull FVG",
+  bearish_fvg: "Bear FVG",
+  buyside_liquidity: "BSL",
+  sellside_liquidity: "SSL",
+  mss: "MSS",
+  order_block: "OB",
+};
 const ZONE_DASH: Partial<Record<ZoneKind, string>> = { buyside_liquidity: "7 5", sellside_liquidity: "2 5", mss: "6 4", order_block: "5 4" };
 
 /* ───────────── copie dans le presse-papiers ───────────── */
@@ -148,6 +157,7 @@ function Overlay({ plan, width, height, layers, animate }: { plan: ChartPlan; wi
   const Y = (v: number) => (v / 1000) * height;
   const fs = Math.max(9, Math.min(13, width / 46));
   const th = fs * 1.8;
+  const compact = width < 520;
   const g = plan.geometry;
   const long = plan.direction === "LONG";
   const fade = (on: boolean, delay: number) => ({
@@ -164,9 +174,9 @@ function Overlay({ plan, width, height, layers, animate }: { plan: ChartPlan; wi
     const xe = X(g.x_end);
     specs.push(
       { key: "dir", layer: "trade", text: `${plan.direction}${plan.rr_ratio != null ? ` · R:R 1:${formats.ratio(plan.rr_ratio)}` : ""}`, x: xs + 4, y: Y(g.entry_y), align: "left", fill: long ? UP : DOWN },
-      { key: "entry", layer: "trade", text: `Entry ${price(plan.entry)}`, x: xe - 4, y: Y(g.entry_y), align: "right", fill: CREAM },
-      { key: "tp", layer: "trade", text: `Target ${price(plan.take_profit)}`, x: xe - 4, y: Y(g.target_y) + (long ? th * 0.7 : -th * 0.7), align: "right", fill: UP },
-      { key: "sl", layer: "trade", text: `Stop ${price(plan.stop_loss)}`, x: xe - 4, y: Y(g.stop_y) + (long ? -th * 0.7 : th * 0.7), align: "right", fill: DOWN },
+      { key: "entry", layer: "trade", text: compact ? "Entry" : `Entry ${price(plan.entry)}`, x: xe - 4, y: Y(g.entry_y), align: "right", fill: CREAM },
+      { key: "tp", layer: "trade", text: compact ? "Target" : `Target ${price(plan.take_profit)}`, x: xe - 4, y: Y(g.target_y) + (long ? th * 0.7 : -th * 0.7), align: "right", fill: UP },
+      { key: "sl", layer: "trade", text: compact ? "Stop" : `Stop ${price(plan.stop_loss)}`, x: xe - 4, y: Y(g.stop_y) + (long ? -th * 0.7 : th * 0.7), align: "right", fill: DOWN },
     );
   }
   plan.zones.forEach((z, i) => {
@@ -174,7 +184,7 @@ function Overlay({ plan, width, height, layers, animate }: { plan: ChartPlan; wi
     specs.push({
       key: `z${i}`,
       layer: "zones",
-      text: z.label,
+      text: compact ? ZONE_SHORT[z.kind] : z.label,
       x: line ? X(z.box.x2) : X(z.box.x1) + 4,
       y: line ? Y(z.box.y1) - th * 0.7 : Y(z.box.y1) + th * 0.7,
       align: line ? "right" : "left",
@@ -183,7 +193,7 @@ function Overlay({ plan, width, height, layers, animate }: { plan: ChartPlan; wi
   });
   if (pathPoints.length >= 2) {
     const last = pathPoints[pathPoints.length - 1];
-    specs.push({ key: "path", layer: "path", text: "Projected Path", x: last.x - 8, y: last.y - th * 1.1, align: "right", fill: CREAM });
+    specs.push({ key: "path", layer: "path", text: compact ? "Path" : "Projected Path", x: last.x - 8, y: last.y - th * 1.1, align: "right", fill: CREAM });
   }
   const tags = layoutTags(specs, fs, width, height);
   const tagsFor = (layer: keyof Layers) =>
