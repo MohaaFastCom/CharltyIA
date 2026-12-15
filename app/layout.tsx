@@ -15,10 +15,22 @@ export const viewport: Viewport = { themeColor: "#080706" };
 
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "zr2wr6u8nt";
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Chartly",
+  alternateName: ["GetChartly", "Chartly IA"],
+  url: "https://getchartly.vercel.app/",
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         {children}
         <AfkPrompt />
         <Script id="microsoft-clarity" strategy="afterInteractive">
